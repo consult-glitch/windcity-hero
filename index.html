@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>風城勇士・慢性病探險島｜闖關系統</title>
+<style>
+/* ============================================================
+   風城勇士・慢性病探險島 — 闖關積點系統 v2
+   全部樣式以 .fq- / #fq 前綴隔離；整個系統包在 #fqRoot 全覆蓋層內，
+   貼進任何網站都會直接蓋住原本的 menu / hero / footer。
+   ============================================================ */
+:root{
+  --fq-night:#171233;
+  --fq-night2:#241b4d;
+  --fq-gold:#f2d88f;
+  --fq-gold-deep:#c9a24b;
+  --fq-ink:#2a2140;
+  --fq-paper:#fdf6e3;
+  --fq-magic:#8b7bd8;
+  --fq-s1:#d95f5f;
+  --fq-s2:#79a832;
+  --fq-s3:#9c7fd0;
+  --fq-s4:#f0921e;
+  --fq-danger:#ff5d5d;
+}
+:where(#fqRoot, #fqRoot *){box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+
+/* ---------- v3：改回一般文件流（經實測在 WP 內容區可正常運作的 v1 架構） ---------- */
+#fqRoot{
+  position:relative;z-index:9999;
+  min-height:100vh;width:100%;
+  background:var(--fq-night);color:var(--fq-paper);
+  font-family:'Noto Sans TC',-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.fq-num{font-family:'Press Start 2P',monospace}
+
+/* ---------- 星空背景 ---------- */
+.fq-sky{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(1200px 700px at 50% -10%, #3a2d6e 0%, transparent 60%),
+    radial-gradient(900px 600px at 85% 110%, #2c2158 0%, transparent 55%),
+    var(--fq-night);}
+.fq-star{position:absolute;width:3px;height:3px;border-radius:50%;
+  background:#fff;opacity:.7;animation:fqTwinkle 3s ease-in-out infinite}
+@keyframes fqTwinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.9;transform:scale(1.2)}}
+
+/* ---------- 版面 ---------- */
+.fq-app{position:relative;z-index:1;max-width:440px;margin:0 auto;
+  min-height:100%;display:flex;flex-direction:column;padding:0 16px}
+.fq-screen{display:none;flex:1;flex-direction:column;animation:fqFadeIn .45s ease}
+.fq-screen.fq-active{display:flex}
+@keyframes fqFadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ---------- ⑤-5 右上角漢堡選單 ---------- */
+.fq-menu-btn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:300;
+  width:44px;height:44px;border-radius:13px;border:1.5px solid #5c4f96;cursor:pointer;
+  background:rgba(26,19,58,.92);display:flex;flex-direction:column;gap:5px;
+  align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.fq-menu-btn span{display:block;width:18px;height:2px;border-radius:2px;
+  background:var(--fq-gold);transition:all .25s ease}
+.fq-menu-btn.fq-open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.fq-menu-btn.fq-open span:nth-child(2){opacity:0}
+.fq-menu-btn.fq-open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.fq-drawer{position:fixed;top:calc(64px + env(safe-area-inset-top));right:14px;z-index:299;
+  width:236px;border-radius:16px;border:2px solid var(--fq-gold-deep);
+  background:linear-gradient(180deg,rgba(34,26,72,.98),rgba(22,16,50,.98));
+  box-shadow:0 12px 30px rgba(0,0,0,.55);padding:8px;
+  transform:translateY(-8px) scale(.96);opacity:0;pointer-events:none;
+  transform-origin:top right;transition:all .22s ease}
+.fq-drawer.fq-open{transform:none;opacity:1;pointer-events:auto}
+.fq-drawer a,.fq-drawer button{display:flex;align-items:center;gap:10px;width:100%;
+  border:none;background:transparent;cursor:pointer;text-decoration:none;
+  font-family:inherit;font-size:14.5px;font-weight:700;letter-spacing:1px;
+  color:var(--fq-paper);padding:13px 12px;border-radius:11px;text-align:left}
+.fq-drawer a:active,.fq-drawer button:active{background:rgba(139,123,216,.22)}
+.fq-drawer .fq-drawer-div{height:1px;margin:4px 8px;
+  background:linear-gradient(90deg,transparent,#5c4f96,transparent)}
+
+/* ---------- 標題畫面 ---------- */
+.fq-title-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;text-align:center;padding:64px 0 28px;gap:18px}
+/* ⑨ 圓徽章：方圖以 cover 滿版裁圓 */
+.fq-emblem{width:152px;height:152px;border-radius:50%;
+  border:3px solid var(--fq-gold);
+  box-shadow:0 0 30px rgba(242,216,143,.35),inset 0 0 24px rgba(242,216,143,.18);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 35%, #4b3a8c, #241b4d 75%);
+  animation:fqFloat 4.5s ease-in-out infinite}
+.fq-emblem img{width:100%;height:100%;object-fit:cover;display:block}
+.fq-emblem .fq-fallback{font-size:64px;line-height:1}
+@keyframes fqFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.fq-game-title{font-weight:900;font-size:42px;letter-spacing:6px;color:var(--fq-gold);
+  text-shadow:0 0 18px rgba(242,216,143,.5),0 4px 0 #6b4f1d}
+.fq-game-sub{font-size:14px;letter-spacing:8px;color:#cfc4ff;font-weight:700}
+.fq-divider{width:200px;height:1px;margin:8px auto;
+  background:linear-gradient(90deg,transparent,var(--fq-gold),transparent)}
+.fq-press{margin-top:8px;font-size:13px;color:#bfb3ee;animation:fqBlink 1.2s steps(2) infinite;letter-spacing:2px}
+@keyframes fqBlink{50%{opacity:.15}}
+
+/* ---------- 共用按鈕 ---------- */
+.fq-btn{appearance:none;border:none;cursor:pointer;font-family:inherit;
+  font-weight:900;font-size:17px;letter-spacing:3px;color:var(--fq-ink);
+  background:linear-gradient(180deg,#ffe9ad,#f2d88f 55%,#dcb95e);
+  border-radius:14px;padding:15px 22px;width:100%;
+  box-shadow:0 4px 0 #8a6c2a,0 8px 18px rgba(0,0,0,.4);
+  transition:transform .08s ease,box-shadow .08s ease;touch-action:manipulation}
+.fq-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6c2a,0 4px 10px rgba(0,0,0,.4)}
+.fq-btn.fq-ghost{background:transparent;color:#cfc4ff;box-shadow:none;
+  border:1.5px solid #5c4f96;font-weight:700;font-size:14px;letter-spacing:2px}
+.fq-btn:disabled{opacity:.45;pointer-events:none}
+.fq-link-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;text-decoration:none;border:1px solid #443a78;border-radius:10px;
+  padding:9px 13px;font-size:12.5px;font-weight:700;letter-spacing:.5px;color:#bfb3ee;
+  background:transparent}
+.fq-link-btn:active{background:rgba(75,58,140,.35)}
+.fq-link-btn .fq-arrow{flex-shrink:0;opacity:.45;font-size:11px}
+
+/* ---------- 角色選擇 ---------- */
+.fq-section-label{font-size:13px;letter-spacing:4px;color:#bfb3ee;
+  text-align:center;font-weight:700;margin:4px 0 10px}
+.fq-chars{display:flex;gap:10px;width:100%}
+.fq-char{flex:1;border:2px solid #4a3f80;border-radius:16px;padding:12px 6px 10px;
+  background:rgba(36,27,77,.7);text-align:center;cursor:pointer;
+  transition:all .15s ease;position:relative}
+.fq-char .fq-char-img{width:64px;height:64px;margin:0 auto 6px;display:flex;
+  align-items:center;justify-content:center;font-size:42px}
+.fq-char .fq-char-img img{width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.fq-char-name{font-size:12.5px;font-weight:900;color:var(--fq-paper);letter-spacing:.5px}
+.fq-char.fq-picked{border-color:var(--fq-gold);background:rgba(75,58,140,.85);
+  box-shadow:0 0 16px rgba(242,216,143,.45);transform:translateY(-4px)}
+.fq-char.fq-picked::after{content:"✦";position:absolute;top:-10px;right:-4px;
+  color:var(--fq-gold);font-size:18px;text-shadow:0 0 8px var(--fq-gold)}
+
+/* ---------- 遊戲主畫面：頂欄 ---------- */
+.fq-hud{position:sticky;top:0;z-index:30;margin:0 -16px;padding:12px 70px 10px 16px;
+  background:linear-gradient(180deg,rgba(23,18,51,.97) 80%,transparent);
+  display:flex;align-items:center;gap:12px}
+.fq-hud-ava{width:46px;height:46px;border-radius:12px;border:2px solid var(--fq-gold);
+  background:#241b4d;display:flex;align-items:center;justify-content:center;
+  font-size:28px;overflow:hidden;flex-shrink:0}
+.fq-hud-ava img{width:100%;height:100%;object-fit:contain;padding:2px}
+.fq-hud-mid{flex:1;min-width:0}
+.fq-hud-name{font-size:12px;font-weight:900;color:#cfc4ff;letter-spacing:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fq-timer{font-size:19px;color:var(--fq-gold);margin-top:3px;
+  text-shadow:0 0 10px rgba(242,216,143,.5)}
+
+/* ---------- ① 勳章列（移到任務標題下，光暈改為圓形柔光） ---------- */
+.fq-medals{display:flex;gap:14px;justify-content:center;margin:10px 0 4px}
+.fq-medal{width:46px;height:51px;position:relative}
+.fq-medal::before{content:"";position:absolute;inset:-9px;border-radius:50%;
+  background:radial-gradient(circle, var(--mcol) 0%, transparent 62%);
+  opacity:0;filter:blur(7px);transition:opacity .5s ease}
+.fq-medal svg{position:relative;width:100%;height:100%;display:block}
+.fq-medal .fq-medal-body{fill:#2c2456;stroke:#453a7c;stroke-width:2;transition:all .4s}
+.fq-medal .fq-medal-ic{font-size:16px;fill:#574b96;font-weight:900;transition:all .4s}
+.fq-medal.fq-lit::before{opacity:.75;animation:fqHalo 2.4s ease-in-out infinite}
+@keyframes fqHalo{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:.85;transform:scale(1.06)}}
+.fq-medal.fq-lit .fq-medal-body{fill:color-mix(in srgb,var(--mcol) 38%,#241b4d);stroke:var(--mcol)}
+.fq-medal.fq-lit .fq-medal-ic{fill:#fff}
+.fq-medal.fq-lit svg{animation:fqMedalPop .65s cubic-bezier(.2,2.2,.4,1)}
+@keyframes fqMedalPop{0%{transform:scale(.2) rotate(-30deg)}60%{transform:scale(1.35) rotate(8deg)}100%{transform:scale(1)}}
+
+.fq-quest-head{text-align:center;margin:8px 0 14px}
+.fq-quest-head h2{font-size:18px;font-weight:900;letter-spacing:3px;color:var(--fq-gold)}
+.fq-quest-head p{margin-top:6px;font-size:12.5px;color:#bfb3ee;letter-spacing:1px}
+
+/* ---------- 關卡卡片 ---------- */
+.fq-stage{border-radius:18px;margin-bottom:16px;position:relative;overflow:hidden;
+  border:2px solid color-mix(in srgb,var(--scol) 65%,#000 10%);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--scol) 26%,var(--fq-night2)),rgba(30,23,64,.92) 70%);
+  box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.fq-stage-head{display:flex;align-items:center;gap:12px;padding:14px 14px 10px}
+.fq-boss{width:74px;height:74px;flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;font-size:46px;border-radius:16px;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--scol) 45%,#fff 8%),color-mix(in srgb,var(--scol) 30%,#000 35%) 80%);
+  border:2px solid var(--scol);overflow:hidden}
+.fq-boss img{width:100%;height:100%;object-fit:contain;padding:5px;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.fq-stage-info{flex:1;min-width:0}
+.fq-stage-no{font-size:10.5px;font-weight:900;letter-spacing:3px;
+  color:color-mix(in srgb,var(--scol) 70%,#fff 30%)}
+.fq-stage-name{font-size:19px;font-weight:900;letter-spacing:2px;margin:2px 0}
+.fq-stage-boss{font-size:12px;color:#cfc4ff}
+.fq-stage-boss b{color:color-mix(in srgb,var(--scol) 60%,#fff 40%)}
+.fq-stage-body{padding:0 14px 14px}
+.fq-code-row{display:flex;gap:8px}
+.fq-input{flex:1;min-width:0;appearance:none;border:2px solid #4a3f80;border-radius:12px;
+  background:rgba(15,11,36,.85);color:var(--fq-gold);font-family:'Press Start 2P',monospace;
+  font-size:17px;letter-spacing:4px;text-align:center;padding:13px 8px;outline:none;
+  transition:border-color .2s}
+.fq-input:focus{border-color:var(--scol);box-shadow:0 0 0 3px color-mix(in srgb,var(--scol) 30%,transparent)}
+.fq-input::placeholder{color:#4a3f80;letter-spacing:2px;font-size:11px}
+.fq-input:disabled{opacity:.4}
+.fq-verify{flex-shrink:0;appearance:none;border:none;cursor:pointer;border-radius:12px;
+  font-family:inherit;font-weight:900;font-size:14px;letter-spacing:1px;color:#fff;
+  padding:0 16px;min-width:74px;background:linear-gradient(180deg,color-mix(in srgb,var(--scol) 85%,#fff 15%),var(--scol));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--scol) 55%,#000 45%);
+  transition:transform .08s;touch-action:manipulation}
+.fq-verify:active{transform:translateY(2px);box-shadow:none}
+.fq-verify:disabled{filter:grayscale(.8) brightness(.7);pointer-events:none}
+.fq-hint{margin:9px 2px 0;font-size:11.5px;color:#9d92cf;letter-spacing:.5px}
+.fq-shake{animation:fqShake .4s ease}
+@keyframes fqShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+/* ⑦ 封印結界（猜題鎖定） */
+.fq-stage.fq-sealed .fq-stage-body{position:relative}
+.fq-seal-note{display:none;margin-top:10px;text-align:center;font-size:12.5px;
+  font-weight:900;letter-spacing:2px;color:#ffb3b3;
+  border:1.5px dashed var(--fq-danger);border-radius:11px;padding:9px}
+.fq-stage.fq-sealed .fq-seal-note{display:block;animation:fqFadeIn .3s ease}
+
+/* 關卡二：長按蓄力 */
+.fq-hold{position:relative;width:100%;border:none;border-radius:14px;cursor:pointer;
+  padding:16px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:1px;
+  color:#fff;background:#2c3a16;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.fq-hold-fill{position:absolute;inset:0;width:0%;
+  background:linear-gradient(90deg,#9ccf4a,var(--fq-s2));transition:width .05s linear}
+.fq-hold-label{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px}
+.fq-hold.fq-holding{box-shadow:0 0 18px rgba(156,207,74,.55)}
+
+/* 已通關狀態 */
+.fq-stage.fq-clear{border-color:var(--fq-gold)}
+.fq-stage.fq-clear .fq-stage-body{display:none}
+.fq-clear-badge{display:none;align-items:center;gap:8px;margin:0 14px 14px;
+  padding:11px 14px;border-radius:12px;font-weight:900;letter-spacing:3px;font-size:15px;
+  color:var(--fq-ink);background:linear-gradient(180deg,#ffe9ad,#dcb95e);
+  box-shadow:0 0 14px rgba(242,216,143,.35)}
+.fq-stage.fq-clear .fq-clear-badge{display:flex;animation:fqStamp .5s cubic-bezier(.2,2,.4,1)}
+@keyframes fqStamp{0%{transform:scale(1.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.fq-stage.fq-clear .fq-boss{filter:grayscale(.85) brightness(.7)}
+
+/* ---------- 覆蓋層：戰敗怪獸 / GM 對話 ---------- */
+.fq-overlay{position:fixed;inset:0;z-index:400;display:none;flex-direction:column;
+  justify-content:flex-end;align-items:center;background:rgba(10,7,26,.88);
+  backdrop-filter:blur(3px);padding:0 14px calc(18px + env(safe-area-inset-bottom))}
+.fq-overlay.fq-show{display:flex;animation:fqFadeIn .3s ease}
+.fq-actor{flex:1;display:flex;align-items:center;justify-content:center;width:100%;
+  position:relative;min-height:0}
+.fq-actor-img{width:min(58vw,230px);height:min(58vw,230px);display:flex;
+  align-items:center;justify-content:center;font-size:120px}
+.fq-actor-img img{width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 8px 22px rgba(0,0,0,.6))}
+.fq-actor-img.fq-defeated{animation:fqDefeat .8s ease both}
+@keyframes fqDefeat{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.15);opacity:1}
+  45%{transform:scale(1.05) translateX(-10px) rotate(-4deg)}60%{transform:scale(1.05) translateX(10px) rotate(4deg)}
+  75%{transform:scale(1.05) translateX(-6px)}100%{transform:scale(1) rotate(0)}}
+
+/* ---------- ⑥ GM 光球：星塵滿溢版 ---------- */
+.fq-orb-wrap{position:relative;width:230px;height:230px;display:flex;
+  align-items:center;justify-content:center}
+.fq-orb{width:112px;height:112px;border-radius:50%;position:relative;z-index:2;
+  background:radial-gradient(circle at 40% 36%,#ffffff 0%,#fff5d6 22%,#ffe9ad 42%,#f2d88f 58%,rgba(242,216,143,.1) 76%,transparent 80%);
+  animation:fqOrb 2.8s ease-in-out infinite}
+@keyframes fqOrb{0%,100%{transform:translateY(0);filter:brightness(1)}50%{transform:translateY(-12px);filter:brightness(1.3)}}
+.fq-orb-glow{position:absolute;inset:24px;border-radius:50%;z-index:1;
+  background:radial-gradient(circle,rgba(255,233,173,.5) 0%,rgba(242,216,143,.16) 45%,transparent 70%);
+  filter:blur(10px);animation:fqGlowPulse 2.8s ease-in-out infinite}
+@keyframes fqGlowPulse{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+.fq-orb-ring{position:absolute;border-radius:50%;border:1.5px dashed rgba(242,216,143,.4);
+  animation:fqRingSpin linear infinite;z-index:1}
+.fq-orb-ring.fq-r1{inset:34px;animation-duration:9s}
+@keyframes fqRingSpin{to{transform:rotate(360deg)}}
+.fq-spark{position:absolute;z-index:3;color:#ffe9ad;pointer-events:none;
+  text-shadow:0 0 8px #ffd76e,0 0 18px rgba(255,215,110,.7);
+  animation:fqSpark ease-in-out infinite}
+@keyframes fqSpark{
+  0%,100%{opacity:0;transform:translateY(6px) scale(.4) rotate(0deg)}
+  45%{opacity:1;transform:translateY(-8px) scale(1.15) rotate(20deg)}
+  70%{opacity:.7;transform:translateY(-15px) scale(.9) rotate(40deg)}}
+.fq-mote{position:absolute;z-index:1;width:5px;height:5px;border-radius:50%;
+  background:#ffe9ad;box-shadow:0 0 8px #ffd76e;pointer-events:none;
+  animation:fqMote ease-in-out infinite}
+@keyframes fqMote{
+  0%,100%{opacity:0;transform:translate(0,12px) scale(.5)}
+  50%{opacity:.9;transform:translate(var(--dx,8px),-26px) scale(1)}}
+
+/* ---------- JRPG 對話框 ---------- */
+.fq-dialog{width:100%;max-width:408px;border-radius:16px;border:2.5px solid var(--fq-gold);
+  background:linear-gradient(180deg,rgba(34,26,72,.97),rgba(22,16,50,.97));
+  box-shadow:0 0 24px rgba(242,216,143,.22),inset 0 0 18px rgba(0,0,0,.45);
+  padding:14px 16px 16px;position:relative}
+.fq-dialog-name{position:absolute;top:-15px;left:14px;padding:4px 14px;border-radius:9px;
+  font-size:12.5px;font-weight:900;letter-spacing:2px;color:var(--fq-ink);
+  background:linear-gradient(180deg,#ffe9ad,#dcb95e);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.fq-dialog-text{min-height:66px;font-size:16px;line-height:1.75;font-weight:700;
+  letter-spacing:1px;margin-top:6px;color:#fdf6e3}
+.fq-dialog-next{position:absolute;right:14px;bottom:8px;color:var(--fq-gold);
+  font-size:15px;animation:fqNext 1s ease-in-out infinite}
+@keyframes fqNext{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+.fq-dialog-extra{margin-top:12px;display:none}
+.fq-dialog-extra.fq-show{display:block;animation:fqFadeIn .35s ease}
+.fq-name-input{width:100%;appearance:none;border:2px solid #5c4f96;border-radius:12px;
+  background:rgba(15,11,36,.85);color:var(--fq-paper);font-family:inherit;font-weight:700;
+  font-size:17px;letter-spacing:2px;text-align:center;padding:13px;outline:none}
+.fq-name-input:focus{border-color:var(--fq-gold)}
+.fq-dialog-extra .fq-btn{margin-top:10px}
+
+/* ---------- 結算 / 評定 ---------- */
+.fq-result{display:flex;flex-direction:column;align-items:center;
+  text-align:center;gap:8px;padding:64px 0 18px}
+.fq-result-eyebrow{font-size:11.5px;letter-spacing:3px;color:#8f84c9;font-weight:700}
+.fq-result-label{font-size:13px;letter-spacing:5px;color:#bfb3ee;font-weight:700;margin-top:4px}
+.fq-rank{font-size:86px;font-weight:900;line-height:1.1;letter-spacing:4px;
+  animation:fqRankIn .7s cubic-bezier(.2,2,.4,1) both .25s}
+@keyframes fqRankIn{0%{transform:scale(3) rotate(-14deg);opacity:0}100%{transform:scale(1) rotate(-4deg);opacity:1}}
+.fq-rank.fq-r-ssr{background:linear-gradient(135deg,#ffd76e,#ff8ad8 45%,#7adcff 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(255,215,110,.65))}
+.fq-rank.fq-r-a{color:#c4b4ff;filter:drop-shadow(0 0 12px rgba(196,180,255,.6))}
+.fq-rank.fq-r-b{color:#8fd0a8;filter:drop-shadow(0 0 12px rgba(143,208,168,.5))}
+.fq-result-time{font-size:20px;color:var(--fq-gold);margin-top:2px}
+.fq-result-praise{font-size:17px;font-weight:900;letter-spacing:1px;color:var(--fq-paper);
+  margin-top:8px;line-height:1.6}
+.fq-result-msg{font-size:13.5px;color:#cfc4ff;line-height:1.8;max-width:300px}
+.fq-result-links{width:100%;display:flex;flex-direction:column;gap:10px;margin:18px 0 6px}
+.fq-result-links .fq-section-label{margin-bottom:0}
+.fq-result-actions{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.fq-credits{margin:22px 0 calc(20px + env(safe-area-inset-bottom));text-align:center;
+  font-size:11px;line-height:2;color:#7d72b5;letter-spacing:.5px;
+  border-top:1px solid #322a5e;padding-top:14px}
+.fq-credits b{color:#a99dde;font-weight:700}
+
+/* ---------- 排行榜 ---------- */
+.fq-board-head{text-align:center;padding:64px 0 14px}
+.fq-board-head h2{font-size:24px;font-weight:900;letter-spacing:5px;color:var(--fq-gold);
+  text-shadow:0 0 14px rgba(242,216,143,.4)}
+.fq-board-head p{margin-top:7px;font-size:12px;color:#9d92cf;letter-spacing:2px}
+.fq-board-list{flex:1;padding-bottom:14px}
+.fq-row{display:flex;align-items:center;gap:11px;padding:12px 13px;margin-bottom:9px;
+  border-radius:14px;background:rgba(36,27,77,.65);border:1.5px solid #3c3170}
+.fq-row.fq-top1{border-color:#ffd76e;background:linear-gradient(135deg,rgba(95,72,22,.55),rgba(36,27,77,.7))}
+.fq-row.fq-top2{border-color:#cfd6ff}
+.fq-row.fq-top3{border-color:#e0a872}
+.fq-row-pos{width:34px;text-align:center;font-size:13px;color:#bfb3ee;flex-shrink:0}
+.fq-row.fq-top1 .fq-row-pos,.fq-row.fq-top2 .fq-row-pos,.fq-row.fq-top3 .fq-row-pos{font-size:19px}
+.fq-row-name{flex:1;min-width:0;font-weight:900;font-size:15.5px;letter-spacing:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fq-row-time{font-size:12px;color:var(--fq-gold);flex-shrink:0}
+.fq-chip{flex-shrink:0;width:46px;text-align:center;padding:5px 0;border-radius:8px;
+  font-weight:900;font-size:13px;letter-spacing:1px}
+.fq-chip.fq-r-ssr{background:linear-gradient(135deg,#ffd76e,#ff8ad8);color:#3a2300}
+.fq-chip.fq-r-a{background:#5c4f96;color:#e8e1ff}
+.fq-chip.fq-r-b{background:#33543f;color:#bfe9cd}
+.fq-empty{text-align:center;color:#7d72b5;font-size:13.5px;padding:46px 0;letter-spacing:2px;line-height:2}
+.fq-board-foot{padding-bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
+
+/* ---------- 彩帶 / Toast ---------- */
+.fq-confetti{position:fixed;top:-14px;z-index:500;width:9px;height:14px;pointer-events:none;
+  animation:fqDrop linear forwards}
+@keyframes fqDrop{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+.fq-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);
+  z-index:600;background:rgba(20,14,46,.96);border:1.5px solid var(--fq-danger);
+  color:#ffd3d3;font-size:14px;font-weight:700;letter-spacing:1px;border-radius:12px;
+  padding:11px 20px;opacity:0;pointer-events:none;transition:all .25s ease;max-width:86vw;text-align:center}
+.fq-toast.fq-show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){
+  #fqRoot *,#fqRoot *::before,#fqRoot *::after{animation-duration:.001s!important;transition-duration:.001s!important}
+}
+</style>
+</head>
+<body>
+<div id="fqRoot">
+<div class="fq-sky" id="fqSky"></div>
+
+<!-- ⑤-5 右上選單 -->
+<button class="fq-menu-btn" id="menuBtn" aria-label="選單"><span></span><span></span><span></span></button>
+<nav class="fq-drawer" id="menuDrawer">
+  <button id="btnBgm">🔊 背景音樂：開啟中</button>
+  <div class="fq-drawer-div"></div>
+  <a href="https://mi-cg.com" target="_blank" rel="noopener">🏠 回到官網</a>
+  <a href="https://mi-cg.com/contact/" target="_blank" rel="noopener">✉️ 聯絡我們</a>
+  <div class="fq-drawer-div"></div>
+  <button id="btnHome">⌂ 回到標題畫面</button>
+</nav>
+
+<div class="fq-app">
+
+  <!-- ════════ 畫面一：標題 ════════ -->
+  <section class="fq-screen fq-active" id="scrTitle">
+    <div class="fq-title-wrap">
+      <div class="fq-emblem" data-img="logo" data-cover="1" data-fallback="🏰"><img src="https://mi-cg.com/wp-content/uploads/2026/06/scimgc8RzQu.webp" alt="" referrerpolicy="no-referrer" style="object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fq-fallback" style="display:none">🏰</span></div>
+      <div>
+        <p class="fq-game-sub">慢性病探險島・互動體驗展</p>
+        <h1 class="fq-game-title">風城勇士</h1>
+        <div class="fq-divider"></div>
+        <p class="fq-game-sub" style="letter-spacing:4px">健 康 啟 程</p>
+      </div>
+
+      <div style="width:100%">
+        <p class="fq-section-label">─ 選擇你的勇者 ─</p>
+        <div class="fq-chars" id="charPick">
+          <div class="fq-char fq-picked" data-char="mage" data-fallback="🧙">
+            <div class="fq-char-img" data-img="player_mage"><img src="https://mi-cg.com/wp-content/uploads/2026/06/scimgKe9YHp.webp" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fq-fallback" style="display:none">🧙</span></div>
+            <div class="fq-char-name">種子魔法使</div>
+          </div>
+          <div class="fq-char" data-char="archer" data-fallback="🏹">
+            <div class="fq-char-img" data-img="player_archer"><img src="https://mi-cg.com/wp-content/uploads/2026/06/scimgsCkPGQ.webp" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fq-fallback" style="display:none">🏹</span></div>
+            <div class="fq-char-name">風寶弓箭手</div>
+          </div>
+          <div class="fq-char" data-char="knight" data-fallback="⚔️">
+            <div class="fq-char-img" data-img="player_knight"><img src="https://mi-cg.com/wp-content/uploads/2026/06/scimgus9ARE.webp" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fq-fallback" style="display:none">⚔️</span></div>
+            <div class="fq-char-name">皮卡勇士</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:6px">
+        <button class="fq-btn" id="btnStart">▶ 開始冒險</button>
+        <button class="fq-btn fq-ghost" id="btnBoardFromTitle">🏆 勇者之碑（排行榜）</button>
+      </div>
+      <p class="fq-press">- 踏上旅程，收復慢性病探險島 -</p>
+    </div>
+  </section>
+
+  <!-- ════════ 畫面二：闖關主畫面 ════════ -->
+  <section class="fq-screen" id="scrGame">
+    <div class="fq-hud">
+      <div class="fq-hud-ava" id="hudAva">🧙</div>
+      <div class="fq-hud-mid">
+        <div class="fq-hud-name" id="hudName">勇者</div>
+        <div class="fq-timer fq-num" id="hudTimer">00:00</div>
+      </div>
+    </div>
+
+    <div class="fq-quest-head">
+      <h2>⚜ 收復四城 ⚜</h2>
+      <div class="fq-medals" id="hudMedals"></div>
+      <p id="questProgress"></p>
+    </div>
+
+    <div id="stageList"></div>
+    <div style="height:24px"></div>
+  </section>
+
+  <!-- ════════ 畫面三：最終評定 ════════ -->
+  <section class="fq-screen" id="scrResult">
+    <div class="fq-result">
+      <div class="fq-result-eyebrow">風城勇士・慢性病探險島 互動體驗展</div>
+      <div class="fq-result-label">─ 勇者評定 ─</div>
+      <div class="fq-rank" id="rankText">SSR</div>
+      <div class="fq-result-time fq-num" id="rankTime">00:00</div>
+      <p class="fq-result-praise" id="rankPraise"></p>
+      <p class="fq-result-msg" id="rankMsg"></p>
+
+      <div class="fq-result-links" style="gap:7px;margin:14px 0 4px">
+        <a class="fq-link-btn" id="lnkMore" href="#" target="_blank" rel="noopener">
+          <span>📖 關於慢性病，你可以認識更多…</span><span class="fq-arrow">➜</span></a>
+        <a class="fq-link-btn" id="lnkCourse" href="#" target="_blank" rel="noopener">
+          <span>🧘 身體覺察課程歡迎報名！</span><span class="fq-arrow">➜</span></a>
+        <a class="fq-link-btn" id="lnkLine" href="#" target="_blank" rel="noopener">
+          <span>💬 加入新竹市衛生局的官方 LINE</span><span class="fq-arrow">➜</span></a>
+      </div>
+
+      <div class="fq-result-actions">
+        <button class="fq-btn" id="btnToBoard">🏆 前往勇者之碑</button>
+        <button class="fq-btn fq-ghost" id="btnReplay">↺ 再次冒險</button>
+      </div>
+
+      <div class="fq-credits">
+        <b>主辦單位</b>｜新竹市衛生局 國民健康科｜與您的健康站在同一線<br>
+        <b>承辦單位</b>｜敏逆創新顧問有限公司｜用創意轉譯衛教知識
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════ 畫面四：排行榜 ════════ -->
+  <section class="fq-screen" id="scrBoard">
+    <div class="fq-board-head">
+      <h2>🏆 勇者之碑</h2>
+      <p>WALL OF HEROES — 依通關時間排序</p>
+    </div>
+    <div class="fq-board-list" id="boardList"></div>
+    <div class="fq-board-foot">
+      <button class="fq-btn fq-ghost" id="btnBackTitle">⌂ 回到標題畫面</button>
+    </div>
+  </section>
+</div>
+
+<!-- 覆蓋層：戰敗怪獸 / GM 對話 -->
+<div class="fq-overlay" id="ovDialog">
+  <div class="fq-actor">
+    <div class="fq-actor-img" id="ovActor">👹</div>
+  </div>
+  <div class="fq-dialog" id="ovBox">
+    <div class="fq-dialog-name" id="ovName">？？？</div>
+    <div class="fq-dialog-text" id="ovText"></div>
+    <div class="fq-dialog-next" id="ovNext">▼</div>
+    <div class="fq-dialog-extra" id="ovExtra">
+      <input class="fq-name-input" id="ovInput" maxlength="10" placeholder="輸入勇者之名（最多 10 字）">
+      <button class="fq-btn" id="ovSubmit">✒ 銘刻於勇者之碑</button>
+    </div>
+  </div>
+</div>
+
+<div class="fq-toast" id="fqToast"></div>
+</div><!-- /fqRoot -->
+
+<script>
+(function(){
+"use strict";
+/* —— 環境整備（每一步都容錯，任何主題/外掛環境下都不會中斷）—— */
+var FQ_DEBUG = true;   /* 正式上線前改成 false，可關閉底部紅色偵錯橫幅 */
+if(FQ_DEBUG){
+  try{
+    window.addEventListener("error", function(ev){
+      try{
+        var b = document.createElement("div");
+        b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#b00020;color:#fff;font:12px/1.6 monospace;padding:8px 12px;white-space:pre-wrap;word-break:break-all";
+        b.textContent = "[偵錯] " + ev.message + " 行" + (ev.lineno||"?");
+        (document.body || document.documentElement).appendChild(b);
+      }catch(e){}
+    });
+  }catch(e){}
+}
+/* 1) 若被主題內容容器包住，把 #fqRoot 搬到 <body> 最外層 */
+try{
+  var _rt = document.getElementById("fqRoot");
+  if(_rt && _rt.parentNode !== document.body){ document.body.appendChild(_rt); }
+}catch(e){}
+/* 2) 動態載入 Google Fonts（避免跨網域 <link> 觸發外掛引擎的 cssRules 錯誤）*/
+try{
+  if(!document.getElementById("fqFonts")){
+    var _fl = document.createElement("link");
+    _fl.id = "fqFonts"; _fl.rel = "stylesheet";
+    _fl.href = "https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@500;700;900&display=swap";
+    document.head.appendChild(_fl);
+  }
+}catch(e){}
+/* 3) 盡力隱藏常見的佈景主題頁首/頁尾/側欄，讓遊戲獨佔畫面 */
+try{
+  document.body.style.background = "#171233";
+  ["header",".site-header","#masthead",".wp-site-blocks > header",
+   "footer",".site-footer","#colophon",".wp-site-blocks > footer",
+   "#wpadminbar",".elementor-location-header",".elementor-location-footer"
+  ].forEach(function(sel){
+    try{
+      document.querySelectorAll(sel).forEach(function(el){
+        if(!el.contains(document.getElementById("fqRoot"))) el.style.display = "none";
+      });
+    }catch(e){}
+  });
+  document.documentElement.style.marginTop = "0";
+}catch(e){}
+/* ════════════════════════════════════════════════════════════
+   ❶ 設定區 —— 圖片、連結、後端、答案、評定門檻集中在這裡
+   ════════════════════════════════════════════════════════════ */
+var CONFIG = {
+  IMG: {
+    logo:          "https://mi-cg.com/wp-content/uploads/2026/06/scimgc8RzQu.webp", // 城堡（圓裁）
+    player_mage:   "https://mi-cg.com/wp-content/uploads/2026/06/scimgKe9YHp.webp", // 種子魔法使
+    player_archer: "https://mi-cg.com/wp-content/uploads/2026/06/scimgsCkPGQ.webp", // 風寶弓箭手
+    player_knight: "https://mi-cg.com/wp-content/uploads/2026/06/scimgus9ARE.webp", // 皮卡勇士
+    boss1:         "https://mi-cg.com/wp-content/uploads/2026/06/scimgUq1iiw.webp", // 血壓魔
+    boss2:         "https://mi-cg.com/wp-content/uploads/2026/06/scimgpRS85J.webp", // 肝炎怪
+    boss3:         "https://mi-cg.com/wp-content/uploads/2026/06/scimgbZxwri.webp", // 血糖鬼
+    boss4:         "https://mi-cg.com/wp-content/uploads/2026/06/scimgHPJH7t.webp"  // 小胖王
+  },
+
+  /* ⑤-3 結算頁三顆連結按鈕（請填入正式網址） */
+  LINKS: {
+    more:   "#",   // 關於慢性病，你可以認識更多…
+    course: "#",   // 身體覺察課程歡迎報名！
+    line:   "#"    // 新竹市衛生局官方 LINE
+  },
+
+  /* ② Google Apps Script 雲端排行榜（部署後把網址貼進來；留空 = 僅存本機）*/
+  API_URL: "https://script.google.com/macros/s/AKfycbwQUbBocrY8sRksSnir4cooxhx2IHb8U1fA9Tzgtvzdijayjr_BWnLoui_Q9wUAbJY5cg/exec",
+
+  /* ④ 評定門檻：單位是「秒」。遊戲全長約 15 分鐘 →
+     總耗時 ≤ 8 分鐘 = SSR；≤ 12 分鐘 = A；其餘 = B */
+  RANK: { SSR: 8*60, A: 12*60 },
+
+  /* ⑦ 防猜題：同一關「連續答錯 N 次」→ 封印 LOCK_SECONDS 秒 */
+  GUESS_LIMIT: 3,
+  LOCK_SECONDS: 15,
+
+  /* 關卡二工作人員長按秒數 */
+  HOLD_SECONDS: 3,
+
+  /* ⑧ 背景音樂：留空 = 使用內建 8-bit 冒險小品（WebAudio 合成，零版權）
+     也可填入自己的 mp3 網址改播自訂音樂 */
+  BGM_URL: ""
+};
+
+function dec(s){ return s.split("").reverse().join(""); } /* 答案反轉保存，防直接看原始碼 */
+
+var STAGES = [
+  { id:1, key:"s1", name:"平衡科技城", boss:"血壓魔", color:"#d95f5f", icon:"Ⅰ",
+    type:"code", answer:dec("08031"), placeholder:"5 位數密碼", fb:"👹",
+    hint:"踩踏彈跳板發電，拼出防禦高血壓的「黃金數字」！",
+    defeat:["可惡——！我的『加壓爆炸』竟然被破解了！","記住血壓的黃金防線……下次、下次我一定會回來的！"] },
+  { id:2, key:"s2", name:"風城小尖兵", boss:"肝炎怪", color:"#79a832", icon:"Ⅱ",
+    type:"hold", fb:"🍺",
+    hint:"以強力磁鐵清通血管後，請「工作人員」見證並長按認證！",
+    defeat:["嗝……血管被你通開了……","我的血脂大軍啊——！高脂油膩害人害己，我認輸了……"] },
+  { id:3, key:"s3", name:"糖暈森林", boss:"血糖鬼", color:"#9c7fd0", icon:"Ⅲ",
+    type:"dual", answers:[dec("227"), dec("563")], fb:"🍭",
+    hint:"依「量血壓健康口訣」排出兩組三碼數字！",
+    defeat:["甜蜜蜜的魔法居然失效了！？","可惡，又被你破了一關……我的棒棒糖再也迷惑不了你了……"] },
+  { id:4, key:"s4", name:"城池守護者", boss:"小胖王", color:"#f0921e", icon:"Ⅳ",
+    type:"code", answer:dec("08021"), placeholder:"5 位數密碼", fb:"🍔",
+    hint:"打開正確便當盒，找出通關密碼！",
+    defeat:["什麼！你連『熱量炸彈』都擋下來了……","沙發……我的沙發……好吧，這座城還給你，我去運動了啦！"] }
+];
+
+var CHARS = {
+  mage:   { name:"種子魔法使", img:"player_mage",   fb:"🧙" },
+  archer: { name:"風寶弓箭手", img:"player_archer", fb:"🏹" },
+  knight: { name:"皮卡勇士",   img:"player_knight", fb:"⚔️" }
+};
+
+/* ════════════════════════════════════════════════════════════
+   ❷ 儲存（本機）＋ 雲端 API（Google Apps Script）
+   ════════════════════════════════════════════════════════════ */
+var memStore = {};
+var store = {
+  get:function(k){ try{ var v=window.localStorage.getItem(k); return v!==null?v:(memStore[k]||null);}catch(e){ return memStore[k]||null; } },
+  set:function(k,v){ memStore[k]=v; try{ window.localStorage.setItem(k,v); }catch(e){} }
+};
+var BOARD_KEY = "fq_leaderboard_v1";
+function loadLocal(){ try{ return JSON.parse(store.get(BOARD_KEY)||"[]"); }catch(e){ return []; } }
+function saveLocal(list){ store.set(BOARD_KEY, JSON.stringify(list)); }
+
+function apiPost(rec){
+  if(!CONFIG.API_URL) return Promise.resolve(null);
+  /* Content-Type 用 text/plain 可避開 CORS 預檢，是 GAS Web App 的標準作法 */
+  return fetch(CONFIG.API_URL, {
+    method:"POST",
+    headers:{ "Content-Type":"text/plain;charset=utf-8" },
+    body: JSON.stringify(rec)
+  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+}
+function apiList(){
+  if(!CONFIG.API_URL) return Promise.resolve(null);
+  return fetch(CONFIG.API_URL + "?action=list&t=" + Date.now())
+    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+}
+
+/* ════════════════════════════════════════════════════════════
+   ❸ 工具
+   ════════════════════════════════════════════════════════════ */
+function $(id){ return document.getElementById(id); }
+function fmt(sec){ var m=Math.floor(sec/60),s=sec%60;
+  return (m<10?"0":"")+m+":"+(s<10?"0":"")+s; }
+function setImg(el, key, fallback, cover){
+  var url = CONFIG.IMG[key];
+  el.innerHTML = "";
+  if(url){
+    var img = document.createElement("img");
+    img.src = url; img.alt = ""; img.referrerPolicy = "no-referrer";
+    if(cover){ img.style.objectFit = "cover"; img.style.padding = "0"; }
+    img.onerror = function(){ el.innerHTML = '<span class="fq-fallback">'+fallback+'</span>'; };
+    el.appendChild(img);
+  }else{
+    el.innerHTML = '<span class="fq-fallback">'+fallback+'</span>';
+  }
+}
+function toast(msg, ms){
+  var t = $("fqToast");
+  t.textContent = msg;
+  t.classList.add("fq-show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function(){ t.classList.remove("fq-show"); }, ms||2200);
+}
+function confetti(){
+  var colors = ["#ffd76e","#ff8ad8","#7adcff","#9ccf4a","#f2d88f","#c4b4ff"];
+  for(var i=0;i<70;i++){
+    var p = document.createElement("div");
+    p.className = "fq-confetti";
+    p.style.left = Math.random()*100+"vw";
+    p.style.background = colors[i%colors.length];
+    p.style.animationDuration = (2.2+Math.random()*2.3)+"s";
+    p.style.animationDelay = (Math.random()*0.8)+"s";
+    p.style.borderRadius = Math.random()>0.5?"50%":"2px";
+    $("fqToast").parentNode.appendChild(p);
+    (function(node){ setTimeout(function(){ node.remove(); }, 6000); })(p);
+  }
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+/* 星空 */
+(function buildSky(){
+  var sky = $("fqSky");
+  for(var i=0;i<60;i++){
+    var s = document.createElement("div");
+    s.className = "fq-star";
+    s.style.left = Math.random()*100+"%";
+    s.style.top  = Math.random()*100+"%";
+    s.style.animationDelay = (Math.random()*3)+"s";
+    s.style.transform = "scale("+(0.5+Math.random())+")";
+    sky.appendChild(s);
+  }
+})();
+
+/* ════════════════════════════════════════════════════════════
+   ❹ ⑧ 背景音樂 —— 內建 8-bit 冒險小品（WebAudio 即時合成，零版權）
+   ════════════════════════════════════════════════════════════ */
+var bgm = (function(){
+  var ctx=null, master=null, noiseBuf=null, timer=null, step=0, on=false, audioEl=null;
+  /* A 小調五聲音階・冒險感旋律（MIDI 編號，0 = 休止），32 步循環 */
+  var LEAD=[69,0,72,0,76,0,79,76, 74,0,72,0,69,0,67,0,
+            65,0,69,0,72,0,76,72, 71,0,67,0,64,0,67,0];
+  var BASS=[45,0,45,0,52,0,45,0, 43,0,43,0,50,0,43,0,
+            41,0,41,0,48,0,41,0, 40,0,40,0,47,0,43,0];
+  var STEP_SEC = 0.215; /* ≈140 BPM 八分音符 */
+  function midi2f(m){ return 440*Math.pow(2,(m-69)/12); }
+  function ensureCtx(){
+    if(ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, 2205, 22050);
+    var d = noiseBuf.getChannelData(0);
+    for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }
+  function blip(m,t,type,vol,dur){
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.value=midi2f(m);
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t+dur+0.02);
+  }
+  function hat(t){
+    var s=ctx.createBufferSource(), g=ctx.createGain();
+    s.buffer=noiseBuf;
+    g.gain.setValueAtTime(0.013,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.04);
+    s.connect(g); g.connect(master);
+    s.start(t); s.stop(t+0.05);
+  }
+  function tick(){
+    if(!on || !ctx) return;
+    var t = ctx.currentTime + 0.06;
+    var l = LEAD[step%32], b = BASS[step%32];
+    if(l) blip(l, t, "square",   0.032, 0.18);
+    if(b) blip(b, t, "triangle", 0.058, 0.22);
+    if(step%4===2) hat(t);
+    step++;
+    timer = setTimeout(tick, STEP_SEC*1000);
+  }
+  function start(){
+    if(on) return;
+    on = true;
+    if(CONFIG.BGM_URL){
+      if(!audioEl){ audioEl = new Audio(CONFIG.BGM_URL); audioEl.loop=true; audioEl.volume=0.5; }
+      audioEl.play().catch(function(){});
+    }else{
+      ensureCtx();
+      if(!ctx){ on=false; return; }
+      if(ctx.state==="suspended") ctx.resume();
+      tick();
+    }
+    syncBtn();
+  }
+  function stop(){
+    on = false;
+    clearTimeout(timer);
+    if(audioEl) audioEl.pause();
+    syncBtn();
+  }
+  function toggle(){ on ? stop() : start(); }
+  function syncBtn(){
+    var b = $("btnBgm");
+    if(b) b.textContent = on ? "🔊 背景音樂：開啟中" : "🔇 背景音樂：已關閉";
+  }
+  return { start:start, stop:stop, toggle:toggle, isOn:function(){return on;} };
+})();
+
+/* ════════════════════════════════════════════════════════════
+   ❺ 遊戲狀態
+   ════════════════════════════════════════════════════════════ */
+var state = {
+  charKey:"mage", startAt:0, cleared:{}, finished:false, recorded:false,
+  finalSeconds:0, finalRank:"B", timerHandle:null,
+  guards:{}   /* ⑦ 各關防猜題：{ wrong:0, lockedUntil:0, lockTimer:null } */
+};
+function clearedCount(){
+  var n=0; STAGES.forEach(function(st){ if(state.cleared[st.key]) n++; });
+  return n;
+}
+function showScreen(id){
+  document.querySelectorAll(".fq-screen").forEach(function(s){ s.classList.remove("fq-active"); });
+  $(id).classList.add("fq-active");
+  try{ window.scrollTo(0,0); }catch(e){}
+  closeMenu();
+}
+
+/* ════════════════════════════════════════════════════════════
+   ❻ 選單
+   ════════════════════════════════════════════════════════════ */
+function closeMenu(){
+  $("menuBtn").classList.remove("fq-open");
+  $("menuDrawer").classList.remove("fq-open");
+}
+$("menuBtn").addEventListener("click", function(e){
+  e.stopPropagation();
+  $("menuBtn").classList.toggle("fq-open");
+  $("menuDrawer").classList.toggle("fq-open");
+});
+$("fqRoot").addEventListener("click", function(e){
+  if(!e.target.closest("#menuDrawer") && !e.target.closest("#menuBtn")) closeMenu();
+});
+$("btnBgm").addEventListener("click", function(){ bgm.toggle(); });
+$("btnHome").addEventListener("click", function(){ showScreen("scrTitle"); });
+
+/* ════════════════════════════════════════════════════════════
+   ❼ 標題畫面：圖片載入 + 角色選擇 + 連結
+   ════════════════════════════════════════════════════════════ */
+document.querySelectorAll("[data-img]").forEach(function(el){
+  var fb = el.getAttribute("data-fallback") ||
+    (el.closest(".fq-char") ? el.closest(".fq-char").getAttribute("data-fallback") : "✦");
+  setImg(el, el.getAttribute("data-img"), fb, el.hasAttribute("data-cover"));
+});
+$("charPick").addEventListener("click", function(e){
+  var card = e.target.closest(".fq-char");
+  if(!card) return;
+  document.querySelectorAll(".fq-char").forEach(function(c){ c.classList.remove("fq-picked"); });
+  card.classList.add("fq-picked");
+  state.charKey = card.getAttribute("data-char");
+});
+$("lnkMore").href   = CONFIG.LINKS.more;
+$("lnkCourse").href = CONFIG.LINKS.course;
+$("lnkLine").href   = CONFIG.LINKS.line;
+
+/* ════════════════════════════════════════════════════════════
+   ❽ 建立勳章與關卡
+   ════════════════════════════════════════════════════════════ */
+function buildMedals(){
+  var wrap = $("hudMedals");
+  wrap.innerHTML = "";
+  STAGES.forEach(function(st){
+    var d = document.createElement("div");
+    d.className = "fq-medal";
+    d.id = "medal_"+st.key;
+    d.style.setProperty("--mcol", st.color);
+    d.innerHTML =
+      '<svg viewBox="0 0 38 42">'+
+        '<path class="fq-medal-body" d="M19 2 L34 9 V22 C34 32 27 38 19 41 C11 38 4 32 4 22 V9 Z"/>'+
+        '<text class="fq-medal-ic" x="19" y="26" text-anchor="middle">'+st.icon+'</text>'+
+      '</svg>';
+    wrap.appendChild(d);
+  });
+}
+function buildStages(){
+  var list = $("stageList");
+  list.innerHTML = "";
+  STAGES.forEach(function(st){
+    var card = document.createElement("div");
+    card.className = "fq-stage";
+    card.id = "stage_"+st.key;
+    card.style.setProperty("--scol", st.color);
+
+    var body = "";
+    if(st.type === "code"){
+      body =
+        '<div class="fq-code-row">'+
+          '<input class="fq-input" id="in_'+st.key+'" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="'+st.placeholder+'">'+
+          '<button class="fq-verify" id="btn_'+st.key+'" data-stage="'+st.key+'">驗證</button>'+
+        '</div>';
+    }else if(st.type === "dual"){
+      body =
+        '<div class="fq-code-row">'+
+          '<input class="fq-input" id="in_'+st.key+'a" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="三碼 ①">'+
+          '<input class="fq-input" id="in_'+st.key+'b" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="三碼 ②">'+
+          '<button class="fq-verify" id="btn_'+st.key+'" data-stage="'+st.key+'">驗證</button>'+
+        '</div>';
+    }else{
+      body =
+        '<button class="fq-hold" id="hold_'+st.key+'">'+
+          '<span class="fq-hold-fill" id="holdfill_'+st.key+'"></span>'+
+          '<span class="fq-hold-label">🧲 工作人員長按 '+CONFIG.HOLD_SECONDS+' 秒認證通血管</span>'+
+        '</button>';
+    }
+
+    card.innerHTML =
+      '<div class="fq-stage-head">'+
+        '<div class="fq-boss" id="boss_'+st.key+'"></div>'+
+        '<div class="fq-stage-info">'+
+          '<div class="fq-stage-no">QUEST '+st.icon+'・關卡'+["","一","二","三","四"][st.id]+'</div>'+
+          '<div class="fq-stage-name">【'+st.name+'】</div>'+
+          '<div class="fq-stage-boss">魔王：<b>'+st.boss+'</b></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="fq-stage-body">'+ body +
+        '<p class="fq-hint">💡 '+st.hint+'</p>'+
+        '<div class="fq-seal-note" id="seal_'+st.key+'"></div>'+
+      '</div>'+
+      '<div class="fq-clear-badge">✦ CLEAR！城池已收復</div>';
+    list.appendChild(card);
+    setImg($("boss_"+st.key), "boss"+st.id, st.fb);
+  });
+
+  list.querySelectorAll(".fq-verify").forEach(function(btn){
+    btn.addEventListener("click", function(){ verify(btn.getAttribute("data-stage")); });
+  });
+  list.querySelectorAll(".fq-input").forEach(function(inp){
+    inp.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){
+        var key = inp.id.replace(/^in_/,"").replace(/[ab]$/,"");
+        verify(key);
+      }
+    });
+  });
+  setupHold(STAGES[1]);
+}
+
+/* ════════════════════════════════════════════════════════════
+   ❾ 驗證 + ⑦ 防猜題封印
+   ════════════════════════════════════════════════════════════ */
+var TAUNTS = [
+  "哼哼～密語不對喔，再去找線索吧！",
+  "嘿嘿，這座城沒那麼好攻破！",
+  "錯啦錯啦～魔王竊笑中……"
+];
+function guard(key){
+  if(!state.guards[key]) state.guards[key] = { wrong:0, lockedUntil:0, lockTimer:null };
+  return state.guards[key];
+}
+function isLocked(key){ return Date.now() < guard(key).lockedUntil; }
+function setStageEnabled(key, enabled){
+  ["in_"+key, "in_"+key+"a", "in_"+key+"b"].forEach(function(id){
+    var el = $(id); if(el) el.disabled = !enabled;
+  });
+  var btn = $("btn_"+key); if(btn) btn.disabled = !enabled;
+}
+function sealStage(key){
+  var g = guard(key);
+  g.lockedUntil = Date.now() + CONFIG.LOCK_SECONDS*1000;
+  g.wrong = 0;
+  var card = $("stage_"+key);
+  card.classList.add("fq-sealed");
+  setStageEnabled(key, false);
+  if(navigator.vibrate) navigator.vibrate([80,50,80,50,160]);
+  toast("⚠ 偵測到連續猜測！魔王施放【封印結界】！", 2800);
+  var note = $("seal_"+key);
+  function tickSeal(){
+    var left = Math.ceil((g.lockedUntil - Date.now())/1000);
+    if(left > 0){
+      note.textContent = "🔒 封印結界生效中…… "+left+" 秒後解除";
+      var btn = $("btn_"+key); if(btn) btn.textContent = left+"s";
+      g.lockTimer = setTimeout(tickSeal, 250);
+    }else{
+      card.classList.remove("fq-sealed");
+      setStageEnabled(key, true);
+      var btn2 = $("btn_"+key); if(btn2) btn2.textContent = "驗證";
+      toast("✨ 封印解除！再次挑戰吧，勇者！", 1800);
+    }
+  }
+  tickSeal();
+}
+function wrong(key){
+  var card = $("stage_"+key);
+  card.classList.remove("fq-shake");
+  void card.offsetWidth;
+  card.classList.add("fq-shake");
+  if(navigator.vibrate) navigator.vibrate(120);
+  var g = guard(key);
+  g.wrong++;
+  if(g.wrong >= CONFIG.GUESS_LIMIT){ sealStage(key); return; }
+  toast(TAUNTS[Math.floor(Math.random()*TAUNTS.length)] +
+        "（再錯 "+(CONFIG.GUESS_LIMIT-g.wrong)+" 次將被封印 "+CONFIG.LOCK_SECONDS+" 秒）");
+}
+function verify(key){
+  var st = STAGES.find(function(s){ return s.key === key; });
+  if(!st || state.cleared[key] || isLocked(key)) return;
+
+  if(st.type === "code"){
+    var v = ($("in_"+key).value||"").trim();
+    if(!v) return;
+    if(v === st.answer){ clearStage(st); } else { wrong(key); }
+  }else if(st.type === "dual"){
+    var a = ($("in_"+key+"a").value||"").trim();
+    var b = ($("in_"+key+"b").value||"").trim();
+    if(!a || !b) return;
+    var ok = (a===st.answers[0] && b===st.answers[1]) ||
+             (a===st.answers[1] && b===st.answers[0]);
+    if(ok){ clearStage(st); } else { wrong(key); }
+  }
+}
+function setupHold(st){
+  var btn  = $("hold_"+st.key);
+  var fill = $("holdfill_"+st.key);
+  var raf = null, t0 = 0;
+  var DUR = CONFIG.HOLD_SECONDS*1000;
+  function step(now){
+    var p = Math.min(1,(now-t0)/DUR);
+    fill.style.width = (p*100)+"%";
+    if(p>=1){ stop(); clearStage(st); return; }
+    raf = requestAnimationFrame(step);
+  }
+  function start(e){
+    if(state.cleared[st.key]) return;
+    e.preventDefault();
+    btn.classList.add("fq-holding");
+    t0 = performance.now();
+    raf = requestAnimationFrame(step);
+  }
+  function stop(){
+    btn.classList.remove("fq-holding");
+    if(raf) cancelAnimationFrame(raf);
+    raf = null;
+    fill.style.width = "0%";
+  }
+  btn.addEventListener("pointerdown", start);
+  btn.addEventListener("pointerup", stop);
+  btn.addEventListener("pointerleave", stop);
+  btn.addEventListener("pointercancel", stop);
+  btn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+}
+
+/* ════════════════════════════════════════════════════════════
+   ❿ 通關：魔王哀號 → 勳章點亮 → 全破進結算
+   ════════════════════════════════════════════════════════════ */
+function clearStage(st){
+  if(state.cleared[st.key]) return;
+  state.cleared[st.key] = true;
+  $("stage_"+st.key).classList.add("fq-clear");
+  if(navigator.vibrate) navigator.vibrate([60,40,120]);
+
+  var actor = $("ovActor");
+  actor.classList.remove("fq-defeated");
+  setImg(actor, "boss"+st.id, st.fb);
+  void actor.offsetWidth;
+  actor.classList.add("fq-defeated");
+
+  runDialog(st.boss, st.defeat, function(){
+    var medal = $("medal_"+st.key);
+    medal.classList.remove("fq-lit"); void medal.offsetWidth;
+    medal.classList.add("fq-lit");
+    var n = clearedCount();
+    $("questProgress").textContent = "已收復 "+n+" / 4 座城池"+(n<4?"，繼續前進吧！":"！");
+    if(n >= STAGES.length && !state.finished){
+      state.finished = true;
+      setTimeout(finishGame, 850);
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   ⓫ JRPG 對話引擎（⑪ 修正：等待輸入時點擊背景不會關閉對話框）
+   ════════════════════════════════════════════════════════════ */
+var dlg = { lines:[], idx:0, typing:false, timer:null, onEnd:null,
+            withInput:false, awaitingInput:false, lastTap:0 };
+
+function buildOrb(){
+  var html = '<div class="fq-orb-wrap">'+
+    '<div class="fq-orb-glow"></div>'+
+    '<div class="fq-orb-ring fq-r1"></div>'+
+    '<div class="fq-orb"></div>';
+  /* 星點 ✦ */
+  for(var i=0;i<9;i++){
+    var sz = 10+Math.random()*12;
+    html += '<span class="fq-spark" style="'+
+      'left:'+(8+Math.random()*84)+'%;top:'+(6+Math.random()*84)+'%;'+
+      'font-size:'+sz+'px;'+
+      'animation-duration:'+(1.8+Math.random()*2.2)+'s;'+
+      'animation-delay:'+(Math.random()*2.5)+'s">✦</span>';
+  }
+  /* 漂浮光塵 */
+  for(var j=0;j<7;j++){
+    html += '<span class="fq-mote" style="'+
+      'left:'+(18+Math.random()*64)+'%;top:'+(30+Math.random()*55)+'%;'+
+      '--dx:'+((Math.random()*28-14).toFixed(0))+'px;'+
+      'animation-duration:'+(2.4+Math.random()*2.4)+'s;'+
+      'animation-delay:'+(Math.random()*2.5)+'s"></span>';
+  }
+  html += '</div>';
+  return html;
+}
+function runDialog(speaker, lines, onEnd, opts){
+  opts = opts || {};
+  dlg.lines = lines; dlg.idx = 0; dlg.onEnd = onEnd || null;
+  dlg.withInput = !!opts.input;
+  dlg.awaitingInput = false;
+  $("ovName").textContent = speaker;
+  $("ovExtra").classList.remove("fq-show");
+  $("ovNext").style.display = "";
+  if(opts.orb){
+    var actor = $("ovActor");
+    actor.classList.remove("fq-defeated");
+    actor.innerHTML = buildOrb();
+  }
+  $("ovDialog").classList.add("fq-show");
+  typeLine();
+}
+function typeLine(){
+  var text = dlg.lines[dlg.idx];
+  var box = $("ovText");
+  box.textContent = "";
+  dlg.typing = true;
+  $("ovNext").style.visibility = "hidden";
+  var i = 0;
+  clearInterval(dlg.timer);
+  dlg.timer = setInterval(function(){
+    box.textContent = text.slice(0, ++i);
+    if(i >= text.length){
+      clearInterval(dlg.timer);
+      dlg.typing = false;
+      $("ovNext").style.visibility = "visible";
+    }
+  }, 42);
+}
+function advanceDialog(){
+  if(dlg.awaitingInput) return;            /* ⑪ 等待留名時，點背景一律無效 */
+  var now = Date.now();
+  if(now - dlg.lastTap < 200) return;      /* ⑪ 防狂點連跳 */
+  dlg.lastTap = now;
+
+  if(dlg.typing){
+    clearInterval(dlg.timer);
+    $("ovText").textContent = dlg.lines[dlg.idx];
+    dlg.typing = false;
+    $("ovNext").style.visibility = "visible";
+    return;
+  }
+  if(dlg.idx < dlg.lines.length-1){
+    dlg.idx++;
+    typeLine();
+  }else{
+    if(dlg.withInput){
+      dlg.awaitingInput = true;            /* 進入留名模式，鎖住關閉 */
+      $("ovNext").style.display = "none";
+      $("ovExtra").classList.add("fq-show");
+      setTimeout(function(){ $("ovInput").focus(); }, 250);
+      return;
+    }
+    $("ovDialog").classList.remove("fq-show");
+    if(dlg.onEnd){ var fn = dlg.onEnd; dlg.onEnd = null; fn(); }
+  }
+}
+$("ovDialog").addEventListener("click", function(e){
+  if(e.target.closest(".fq-dialog-extra")) return;
+  advanceDialog();
+});
+
+/* ════════════════════════════════════════════════════════════
+   ⓬ 計時器
+   ════════════════════════════════════════════════════════════ */
+function startTimer(){
+  state.startAt = Date.now();
+  clearInterval(state.timerHandle);
+  state.timerHandle = setInterval(function(){
+    $("hudTimer").textContent = fmt(Math.floor((Date.now()-state.startAt)/1000));
+  }, 500);
+}
+function stopTimer(){
+  clearInterval(state.timerHandle);
+  return Math.floor((Date.now()-state.startAt)/1000);
+}
+
+/* ════════════════════════════════════════════════════════════
+   ⓭ 全破：GM 光球 → 留名 → 評定
+   ════════════════════════════════════════════════════════════ */
+function calcRank(sec){
+  if(sec <= CONFIG.RANK.SSR) return "SSR";
+  if(sec <= CONFIG.RANK.A)   return "A";
+  return "B";
+}
+var RANK_PRAISE = {
+  SSR: "你的智力真的無人能敵！！太厲害辣～",
+  A:   "膽識過人、臨危不亂，魔王看到你都發抖！",
+  B:   "毅力滿點、堅持到底，你就是最可靠的勇者！"
+};
+var RANK_MSG = {
+  SSR: "傳說級的速度……！四大魔王聞風喪膽，你的名號將永遠閃耀於風城之巔！",
+  A:   "出色的表現！島上的居民都在歌頌你的英勇事蹟，健康之光因你而閃耀！",
+  B:   "穩紮穩打的冒險同樣值得敬佩，慢性病探險島因你重獲新生！"
+};
+function finishGame(){
+  state.finalSeconds = stopTimer();
+  state.finalRank = calcRank(state.finalSeconds);
+  state.recorded = false;
+  $("ovInput").value = "";
+  $("ovSubmit").disabled = false;
+  confetti();
+  runDialog("GM・守護精靈",
+    ["戰士啊……你真是太棒了。",
+     "四座城池的黑暗已被驅散，慢性病探險島重見光明……",
+     "謝謝你，把我從慢性病島拯救出來。",
+     "請留下你的名字，銘刻於勇者之碑吧——"],
+    null,
+    { orb:true, input:true }
+  );
+}
+$("ovSubmit").addEventListener("click", function(){
+  if(state.recorded) return;
+  state.recorded = true;
+  $("ovSubmit").disabled = true;
+  var name = ($("ovInput").value||"").trim() || "無名勇者";
+  var rec = { name:name, sec:state.finalSeconds, rank:state.finalRank,
+              char:state.charKey, at:Date.now() };
+  var list = loadLocal();
+  list.push(rec);
+  list.sort(function(a,b){ return a.sec - b.sec; });
+  saveLocal(list.slice(0,200));
+  apiPost(rec); /* 有設定 API_URL 才會真的送出 */
+  dlg.awaitingInput = false;
+  $("ovDialog").classList.remove("fq-show");
+  showResult();
+});
+function showResult(){
+  var r = state.finalRank;
+  var el = $("rankText");
+  el.textContent = r;
+  el.className = "fq-rank fq-r-"+r.toLowerCase();
+  el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+  $("rankTime").textContent = "⏱ "+fmt(state.finalSeconds);
+  $("rankPraise").textContent = RANK_PRAISE[r];
+  $("rankMsg").textContent = RANK_MSG[r];
+  showScreen("scrResult");
+  if(r === "SSR") setTimeout(confetti, 400);
+}
+
+/* ════════════════════════════════════════════════════════════
+   ⓮ 排行榜（雲端優先，本機備援）
+   ════════════════════════════════════════════════════════════ */
+function renderRows(list){
+  var wrap = $("boardList");
+  if(!list || !list.length){
+    wrap.innerHTML = '<div class="fq-empty">碑上尚無名字……<br>等待第一位勇者的到來！</div>';
+    return;
+  }
+  var medals = ["🥇","🥈","🥉"];
+  wrap.innerHTML = list.map(function(r,i){
+    var top = i<3 ? " fq-top"+(i+1) : "";
+    var pos = i<3 ? medals[i] : (i+1);
+    var ava = (CHARS[r.char]||CHARS.mage).fb;
+    return '<div class="fq-row'+top+'">'+
+      '<div class="fq-row-pos">'+pos+'</div>'+
+      '<div class="fq-row-name">'+ava+" "+escapeHtml(r.name)+'</div>'+
+      '<div class="fq-row-time fq-num">'+fmt(Number(r.sec)||0)+'</div>'+
+      '<div class="fq-chip fq-r-'+String(r.rank||"B").toLowerCase()+'">'+escapeHtml(r.rank||"B")+'</div>'+
+    '</div>';
+  }).join("");
+}
+function renderBoard(){
+  renderRows(loadLocal()); /* 先顯示本機，雲端回來後更新 */
+  if(CONFIG.API_URL){
+    $("boardList").insertAdjacentHTML("afterbegin",
+      '<div class="fq-empty" id="fqLoading" style="padding:14px 0">☁ 正在同步雲端勇者之碑……</div>');
+    apiList().then(function(cloud){
+      var loading = $("fqLoading"); if(loading) loading.remove();
+      if(cloud && cloud.length){
+        cloud.sort(function(a,b){ return Number(a.sec)-Number(b.sec); });
+        renderRows(cloud);
+      }
+    });
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   ⓯ 流程綁定
+   ════════════════════════════════════════════════════════════ */
+$("btnStart").addEventListener("click", function(){
+  state.cleared = {};
+  state.guards = {};
+  state.finished = false;
+  buildMedals();
+  buildStages();
+  var ch = CHARS[state.charKey];
+  setImg($("hudAva"), ch.img, ch.fb);
+  $("hudName").textContent = ch.name;
+  $("questProgress").textContent = "已收復 0 / 4 座城池，向各關魔王取得通關密語吧！";
+  showScreen("scrGame");
+  startTimer();
+  bgm.start(); /* 使用者點擊手勢內啟動，符合行動瀏覽器自動播放限制 */
+  runDialog("GM・守護精靈",
+    ["勇者啊，慢性病探險島正被四大魔王侵蝕……",
+     "完成現場關卡、取得密語，回到這裡輸入驗證——收復四座城池吧！計時，開始！"],
+    null, { orb:true });
+});
+$("btnToBoard").addEventListener("click", function(){ renderBoard(); showScreen("scrBoard"); });
+$("btnBoardFromTitle").addEventListener("click", function(){ renderBoard(); showScreen("scrBoard"); });
+$("btnBackTitle").addEventListener("click", function(){ showScreen("scrTitle"); });
+$("btnReplay").addEventListener("click", function(){ showScreen("scrTitle"); });
+
+})();
+</script>
+</body>
+</html>
