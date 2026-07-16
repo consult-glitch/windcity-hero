@@ -311,6 +311,11 @@
   filter:drop-shadow(0 0 16px rgba(255,215,110,.65))}
 .fq-rank.fq-r-a{color:#c4b4ff;filter:drop-shadow(0 0 12px rgba(196,180,255,.6))}
 .fq-rank.fq-r-b{color:#8fd0a8;filter:drop-shadow(0 0 12px rgba(143,208,168,.5))}
+.fq-rank.fq-r-fail{font-size:56px;color:#9d92cf;letter-spacing:8px;
+  filter:drop-shadow(0 0 12px rgba(157,146,207,.45))}
+.fq-timer.fq-warn{color:var(--fq-danger);text-shadow:0 0 10px rgba(255,93,93,.6);
+  animation:fqWarnPulse 1s ease-in-out infinite}
+@keyframes fqWarnPulse{0%,100%{opacity:1}50%{opacity:.45}}
 .fq-result-time{font-size:20px;color:var(--fq-gold);margin-top:2px}
 .fq-result-praise{font-size:17px;font-weight:900;letter-spacing:1px;color:var(--fq-paper);
   margin-top:8px;line-height:1.6}
@@ -503,7 +508,7 @@
 (function(){
 "use strict";
 /* —— 環境整備（每一步都容錯，任何主題/外掛環境下都不會中斷）—— */
-var FQ_DEBUG = true;   /* 正式上線前改成 false，可關閉底部紅色偵錯橫幅 */
+var FQ_DEBUG = false;   /* 正式上線前改成 false，可關閉底部紅色偵錯橫幅 */
 if(FQ_DEBUG){
   try{
     window.addEventListener("error", function(ev){
@@ -528,6 +533,17 @@ try{
     _fl.id = "fqFonts"; _fl.rel = "stylesheet";
     _fl.href = "https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@500;700;900&display=swap";
     document.head.appendChild(_fl);
+  }
+  /* 限時警示＋失敗評級樣式（由 JS 注入備援：就算頁面上的舊 CSS 沒有這些規則，
+     只換頁尾 JS 也能正常顯示） */
+  if(!document.getElementById("fqWarnCss")){
+    var _st = document.createElement("style");
+    _st.id = "fqWarnCss";
+    _st.textContent =
+      ".fq-timer.fq-warn{color:#ff5d5d;text-shadow:0 0 10px rgba(255,93,93,.6);animation:fqWarnPulse 1s ease-in-out infinite}" +
+      "@keyframes fqWarnPulse{0%,100%{opacity:1}50%{opacity:.45}}" +
+      ".fq-rank.fq-r-fail{font-size:56px;color:#9d92cf;letter-spacing:8px;filter:drop-shadow(0 0 12px rgba(157,146,207,.45))}";
+    document.head.appendChild(_st);
   }
 }catch(e){}
 /* 3) 盡力隱藏常見的佈景主題頁首/頁尾/側欄，讓遊戲獨佔畫面 */
@@ -574,6 +590,11 @@ var CONFIG = {
      總耗時 ≤ 8 分鐘 = SSR；≤ 12 分鐘 = A；其餘 = B */
   RANK: { SSR: 8*60, A: 12*60 },
 
+  /* 時間上限（秒）：超過即強制結束並判定失敗、不上榜；
+     剩餘時間低於 WARN_AT 秒時，計時器紅字警示＋GM 提醒 */
+  TIME_LIMIT: 15*60,
+  WARN_AT: 3*60,
+
   /* ⑦ 防猜題：同一關「連續答錯 N 次」→ 封印 LOCK_SECONDS 秒 */
   GUESS_LIMIT: 3,
   LOCK_SECONDS: 15,
@@ -589,22 +610,22 @@ var CONFIG = {
 function dec(s){ return s.split("").reverse().join(""); } /* 答案反轉保存，防直接看原始碼 */
 
 var STAGES = [
-  { id:1, key:"s1", name:"平衡科技城", boss:"血壓魔", color:"#d95f5f", icon:"Ⅰ",
-    type:"code", answer:dec("08031"), placeholder:"5 位數密碼", fb:"👹",
-    hint:"踩踏彈跳板發電，拼出防禦高血壓的「黃金數字」！",
-    defeat:["可惡——！我的『加壓爆炸』竟然被破解了！","記住血壓的黃金防線……下次、下次我一定會回來的！"] },
-  { id:2, key:"s2", name:"風城小尖兵", boss:"肝炎怪", color:"#79a832", icon:"Ⅱ",
-    type:"hold", fb:"🍺",
+  { id:1, key:"s1", name:"風城小尖兵", boss:"肝炎怪", color:"#79a832", icon:"Ⅰ",
+    img:"boss2", type:"hold", fb:"🍺",
     hint:"以強力磁鐵清通血管後，請「工作人員」見證並長按認證！",
     defeat:["嗝……血管被你通開了……","我的血脂大軍啊——！高脂油膩害人害己，我認輸了……"] },
-  { id:3, key:"s3", name:"糖暈森林", boss:"血糖鬼", color:"#9c7fd0", icon:"Ⅲ",
-    type:"dual", answers:[dec("227"), dec("563")], fb:"🍭",
-    hint:"依「量血壓健康口訣」排出兩組三碼數字！",
-    defeat:["甜蜜蜜的魔法居然失效了！？","可惡，又被你破了一關……我的棒棒糖再也迷惑不了你了……"] },
-  { id:4, key:"s4", name:"城池守護者", boss:"小胖王", color:"#f0921e", icon:"Ⅳ",
-    type:"code", answer:dec("08021"), placeholder:"5 位數密碼", fb:"🍔",
-    hint:"打開正確便當盒，找出通關密碼！",
-    defeat:["什麼！你連『熱量炸彈』都擋下來了……","沙發……我的沙發……好吧，這座城還給你，我去運動了啦！"] }
+  { id:2, key:"s2", name:"城池守護者", boss:"小胖王", color:"#f0921e", icon:"Ⅱ",
+    img:"boss4", type:"code", answer:dec("323"), maxlen:3, placeholder:"3 位數密碼", fb:"🍔",
+    hint:"打開正確寶箱，即可取得通關密碼！",
+    defeat:["什麼！你連『熱量炸彈』都擋下來了……","沙發……我的沙發……好吧，這座城還給你，我去運動了啦！"] },
+  { id:3, key:"s3", name:"平衡科技城", boss:"血壓魔", color:"#d95f5f", icon:"Ⅲ",
+    img:"boss1", type:"code", answer:dec("08031"), maxlen:5, placeholder:"5 位數密碼", fb:"👹",
+    hint:"踩踏彈跳板發電，拼出防禦高血壓的「黃金數字」！",
+    defeat:["可惡——！我的『加壓爆炸』竟然被破解了！","記住血壓的黃金防線……下次、下次我一定會回來的！"] },
+  { id:4, key:"s4", name:"糖暈森林", boss:"血糖鬼", color:"#9c7fd0", icon:"Ⅳ",
+    img:"boss3", type:"code", answer:dec("5087"), maxlen:4, placeholder:"4 位數密碼", fb:"🍭",
+    hint:"保持清醒，排出破解甜蜜魔法的 4 碼數字！",
+    defeat:["甜蜜蜜的魔法居然失效了！？","可惡，又被你破了一關……我的棒棒糖再也迷惑不了你了……"] }
 ];
 
 var CHARS = {
@@ -628,16 +649,20 @@ function saveLocal(list){ store.set(BOARD_KEY, JSON.stringify(list)); }
 function apiPost(rec){
   if(!CONFIG.API_URL) return Promise.resolve(null);
   /* Content-Type 用 text/plain 可避開 CORS 預檢，是 GAS Web App 的標準作法 */
-  return fetch(CONFIG.API_URL, {
-    method:"POST",
-    headers:{ "Content-Type":"text/plain;charset=utf-8" },
-    body: JSON.stringify(rec)
-  }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  try{
+    return fetch(CONFIG.API_URL, {
+      method:"POST",
+      headers:{ "Content-Type":"text/plain;charset=utf-8" },
+      body: JSON.stringify(rec)
+    }).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  }catch(e){ return Promise.resolve(null); } /* 老舊瀏覽器無 fetch 也不中斷流程 */
 }
 function apiList(){
   if(!CONFIG.API_URL) return Promise.resolve(null);
-  return fetch(CONFIG.API_URL + "?action=list&t=" + Date.now())
-    .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  try{
+    return fetch(CONFIG.API_URL + "?action=list&t=" + Date.now())
+      .then(function(r){ return r.json(); }).catch(function(){ return null; });
+  }catch(e){ return Promise.resolve(null); }
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -781,7 +806,7 @@ var bgm = (function(){
    ❺ 遊戲狀態
    ════════════════════════════════════════════════════════════ */
 var state = {
-  charKey:"mage", startAt:0, cleared:{}, finished:false, recorded:false,
+  charKey:"mage", startAt:0, cleared:{}, finished:false, failed:false, recorded:false,
   finalSeconds:0, finalRank:"B", timerHandle:null,
   guards:{}   /* ⑦ 各關防猜題：{ wrong:0, lockedUntil:0, lockTimer:null } */
 };
@@ -865,7 +890,7 @@ function buildStages(){
     if(st.type === "code"){
       body =
         '<div class="fq-code-row">'+
-          '<input class="fq-input" id="in_'+st.key+'" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="'+st.placeholder+'">'+
+          '<input class="fq-input" id="in_'+st.key+'" inputmode="numeric" pattern="[0-9]*" maxlength="'+(st.maxlen||5)+'" placeholder="'+st.placeholder+'">'+
           '<button class="fq-verify" id="btn_'+st.key+'" data-stage="'+st.key+'">驗證</button>'+
         '</div>';
     }else if(st.type === "dual"){
@@ -898,7 +923,7 @@ function buildStages(){
       '</div>'+
       '<div class="fq-clear-badge">✦ CLEAR！城池已收復</div>';
     list.appendChild(card);
-    setImg($("boss_"+st.key), "boss"+st.id, st.fb);
+    setImg($("boss_"+st.key), st.img, st.fb);
   });
 
   list.querySelectorAll(".fq-verify").forEach(function(btn){
@@ -912,7 +937,7 @@ function buildStages(){
       }
     });
   });
-  setupHold(STAGES[1]);
+  STAGES.forEach(function(st){ if(st.type==="hold") setupHold(st); });
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -1023,14 +1048,14 @@ function setupHold(st){
    ❿ 通關：魔王哀號 → 勳章點亮 → 全破進結算
    ════════════════════════════════════════════════════════════ */
 function clearStage(st){
-  if(state.cleared[st.key]) return;
+  if(state.cleared[st.key] || state.finished) return;
   state.cleared[st.key] = true;
   $("stage_"+st.key).classList.add("fq-clear");
   if(navigator.vibrate) navigator.vibrate([60,40,120]);
 
   var actor = $("ovActor");
   actor.classList.remove("fq-defeated");
-  setImg(actor, "boss"+st.id, st.fb);
+  setImg(actor, st.img, st.fb);
   void actor.offsetWidth;
   actor.classList.add("fq-defeated");
 
@@ -1149,9 +1174,21 @@ $("ovDialog").addEventListener("click", function(e){
    ════════════════════════════════════════════════════════════ */
 function startTimer(){
   state.startAt = Date.now();
+  state.warned = false;
+  $("hudTimer").classList.remove("fq-warn");
   clearInterval(state.timerHandle);
   state.timerHandle = setInterval(function(){
-    $("hudTimer").textContent = fmt(Math.floor((Date.now()-state.startAt)/1000));
+    var sec = Math.floor((Date.now()-state.startAt)/1000);
+    $("hudTimer").textContent = fmt(sec);
+    if(state.finished) return;
+    var left = CONFIG.TIME_LIMIT - sec;
+    if(left <= 0){ timeUp(); return; }
+    if(left <= CONFIG.WARN_AT && !state.warned){
+      state.warned = true;
+      $("hudTimer").classList.add("fq-warn");
+      if(navigator.vibrate) navigator.vibrate([120,60,120]);
+      toast("⏳ 剩不到 "+Math.ceil(CONFIG.WARN_AT/60)+" 分鐘了！黑暗正在逼近，勇者加緊腳步！", 3200);
+    }
   }, 500);
 }
 function stopTimer(){
@@ -1177,6 +1214,33 @@ var RANK_MSG = {
   A:   "出色的表現！島上的居民都在歌頌你的英勇事蹟，健康之光因你而閃耀！",
   B:   "穩紮穩打的冒險同樣值得敬佩，慢性病探險島因你重獲新生！"
 };
+/* 時間到：強制終局，判定失敗（不留名、不上榜） */
+function timeUp(){
+  if(state.finished) return;
+  state.finished = true;
+  state.finalSeconds = stopTimer();
+  if(navigator.vibrate) navigator.vibrate([200,80,200,80,300]);
+  /* 若有對話框開著（例如魔王哀號中），先強制收掉 */
+  clearInterval(dlg.timer); dlg.onEnd = null; dlg.awaitingInput = false;
+  $("ovDialog").classList.remove("fq-show");
+  runDialog("GM・守護精靈",
+    ["時間到了……黑暗的迷霧再度籠罩了探險島……",
+     "但別灰心，勇者。真正的冒險，從來不會只有一次機會。",
+     "整備好之後，再來挑戰吧——島上的居民等著你歸來！"],
+    showFailResult,
+    { orb:true }
+  );
+}
+function showFailResult(){
+  var el = $("rankText");
+  el.textContent = "未達成";
+  el.className = "fq-rank fq-r-fail";
+  el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+  $("rankTime").textContent = "⏱ " + fmt(CONFIG.TIME_LIMIT) + "（時間到）";
+  $("rankPraise").textContent = "勝敗乃兵家常事，你的勇氣沒有人能否定！";
+  $("rankMsg").textContent = "這次的紀錄不會登上勇者之碑，休息一下、重整旗鼓，四大魔王還在等你復仇！";
+  showScreen("scrResult");
+}
 function finishGame(){
   state.finalSeconds = stopTimer();
   state.finalRank = calcRank(state.finalSeconds);
