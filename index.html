@@ -457,7 +457,7 @@
         <a class="fq-link-btn" id="lnkCourse" href="#" target="_blank" rel="noopener">
           <span>🧘 身體覺察課程歡迎報名！</span><span class="fq-arrow">➜</span></a>
         <a class="fq-link-btn" id="lnkLine" href="#" target="_blank" rel="noopener">
-          <span>💬 加入新竹市衛生局的官方 LINE</span><span class="fq-arrow">➜</span></a>
+          <span>👍 追蹤新竹市衛生局的官方 Facebook</span><span class="fq-arrow">➜</span></a>
       </div>
 
       <div class="fq-result-actions">
@@ -578,9 +578,9 @@ var CONFIG = {
 
   /* ⑤-3 結算頁三顆連結按鈕（請填入正式網址） */
   LINKS: {
-    more:   "#",   // 關於慢性病，你可以認識更多…
-    course: "#",   // 身體覺察課程歡迎報名！
-    line:   "#"    // 新竹市衛生局官方 LINE
+    more:   "https://mi-cg.com/post/1011/",                          // 關於慢性病，你可以認識更多…
+    course: "https://mi-cg.com/cd-island-signup/",                   // 身體覺察課程歡迎報名！
+    line:   "https://www.facebook.com/hcchb.gov/?locale=zh_TW"       // 新竹市衛生局官方 Facebook
   },
 
   /* ② Google Apps Script 雲端排行榜（部署後把網址貼進來；留空 = 僅存本機）*/
@@ -857,6 +857,18 @@ $("charPick").addEventListener("click", function(e){
 $("lnkMore").href   = CONFIG.LINKS.more;
 $("lnkCourse").href = CONFIG.LINKS.course;
 $("lnkLine").href   = CONFIG.LINKS.line;
+/* 由 JS 統一設定連結文字：官網頁面的 HTML 區塊即使是舊文案也會被更新 */
+try{
+  var _lbl = {
+    lnkMore:   "📖 關於慢性病，你可以認識更多…",
+    lnkCourse: "🧘 身體覺察課程歡迎報名！",
+    lnkLine:   "👍 追蹤新竹市衛生局的官方 Facebook"
+  };
+  Object.keys(_lbl).forEach(function(id){
+    var sp = $(id) && $(id).querySelector("span");
+    if(sp) sp.textContent = _lbl[id];
+  });
+}catch(e){}
 
 /* ════════════════════════════════════════════════════════════
    ❽ 建立勳章與關卡
