@@ -615,7 +615,7 @@ var STAGES = [
     hint:"以強力磁鐵清通血管後，請「工作人員」見證並長按認證！",
     defeat:["嗝……血管被你通開了……","我的血脂大軍啊——！高脂油膩害人害己，我認輸了……"] },
   { id:2, key:"s2", name:"城池守護者", boss:"小胖王", color:"#f0921e", icon:"Ⅱ",
-    img:"boss4", type:"code", answer:dec("323"), maxlen:3, placeholder:"3 位數密碼", fb:"🍔",
+    img:"boss4", type:"code", answer:dec("doog"), alpha:true, maxlen:4, placeholder:"4 位英文密碼", fb:"🍔",
     hint:"打開正確寶箱，即可取得通關密碼！",
     defeat:["什麼！你連『熱量炸彈』都擋下來了……","沙發……我的沙發……好吧，這座城還給你，我去運動了啦！"] },
   { id:3, key:"s3", name:"平衡科技城", boss:"血壓魔", color:"#d95f5f", icon:"Ⅲ",
@@ -623,8 +623,8 @@ var STAGES = [
     hint:"踩踏彈跳板發電，拼出防禦高血壓的「黃金數字」！",
     defeat:["可惡——！我的『加壓爆炸』竟然被破解了！","記住血壓的黃金防線……下次、下次我一定會回來的！"] },
   { id:4, key:"s4", name:"糖暈森林", boss:"血糖鬼", color:"#9c7fd0", icon:"Ⅳ",
-    img:"boss3", type:"code", answer:dec("5087"), maxlen:4, placeholder:"4 位數密碼", fb:"🍭",
-    hint:"保持清醒，排出破解甜蜜魔法的 4 碼數字！",
+    img:"boss3", type:"code", answer:dec("508"), maxlen:3, placeholder:"3 位數密碼", fb:"🍭",
+    hint:"保持清醒，排出破解甜蜜魔法的 3 碼數字！",
     defeat:["甜蜜蜜的魔法居然失效了！？","可惡，又被你破了一關……我的棒棒糖再也迷惑不了你了……"] }
 ];
 
@@ -888,9 +888,11 @@ function buildStages(){
 
     var body = "";
     if(st.type === "code"){
+      var imode = st.alpha ? 'inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"'
+                           : 'inputmode="numeric" pattern="[0-9]*"';
       body =
         '<div class="fq-code-row">'+
-          '<input class="fq-input" id="in_'+st.key+'" inputmode="numeric" pattern="[0-9]*" maxlength="'+(st.maxlen||5)+'" placeholder="'+st.placeholder+'">'+
+          '<input class="fq-input" id="in_'+st.key+'" '+imode+' maxlength="'+(st.maxlen||5)+'" placeholder="'+st.placeholder+'">'+
           '<button class="fq-verify" id="btn_'+st.key+'" data-stage="'+st.key+'">驗證</button>'+
         '</div>';
     }else if(st.type === "dual"){
@@ -1001,9 +1003,9 @@ function verify(key){
   if(!st || state.cleared[key] || isLocked(key)) return;
 
   if(st.type === "code"){
-    var v = ($("in_"+key).value||"").trim();
+    var v = ($("in_"+key).value||"").trim().toLowerCase();
     if(!v) return;
-    if(v === st.answer){ clearStage(st); } else { wrong(key); }
+    if(v === st.answer.toLowerCase()){ clearStage(st); } else { wrong(key); }
   }else if(st.type === "dual"){
     var a = ($("in_"+key+"a").value||"").trim();
     var b = ($("in_"+key+"b").value||"").trim();
